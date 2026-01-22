@@ -15,13 +15,13 @@ def get_agent_descriptions() -> Dict[str, Dict[str, Any]]:
             "name": "SQL Analytics Agent",
             "capability": "Query structured music listening data using SQL. Can answer questions about listening history, track/artist statistics, time-based analytics, and aggregated metrics.",
             "use_when": "Questions about listening behavior, statistics, rankings, time-series data, or any quantitative analysis of music listening history",
-            "limitations": "Only has access to structured data (spotify_listens, tracks, albums, artists tables). Cannot access lyrics or external information.",
+            "limitations": "Only has access to structured data (spotify_listening_history, tracks, albums, artists tables). Cannot access lyrics or external information.",
             "output_format": "Tabular results with SQL query and data. Returns structured data ready for visualization.",
         },
         "lyrics_rag": {
             "name": "Lyrics RAG Agent",
             "capability": "Semantic search over song lyrics to find tracks matching themes, emotions, or topics. Can identify songs by lyrical content.",
-            "use_when": "Questions about song themes, emotions, lyrical content, or finding songs by what they're about (e.g., 'songs about purpose in life', 'pets', 'sadness')",
+            "use_when": "Questions about song themes, emotions, lyrical content, finding songs by what they're about, searching for songs with specific meanings, or semantic queries about song content (e.g., 'songs about purpose in life', 'songs about pets', 'sad songs', 'songs about love', 'find songs with themes of hope', 'songs that mention specific topics')",
             "limitations": "Only searches lyrics, not external information. Requires semantic understanding of the query.",
             "output_format": "List of matching tracks with relevant lyric excerpts and explanations of why they match.",
         },
@@ -101,10 +101,10 @@ def format_agent_guidelines_for_planning(state: State | None = None) -> str:
         sql_desc = descriptions['sql_analyst']
         guidelines.append(f"- Use `sql_analyst` when {sql_desc['use_when'].lower()}.")
     
-    # Lyrics RAG guidance
+    # Lyrics RAG guidance - emphasize semantic/thematic queries
     if "lyrics_rag" in enabled:
         lyrics_desc = descriptions['lyrics_rag']
-        guidelines.append(f"- Use `lyrics_rag` when {lyrics_desc['use_when'].lower()}.")
+        guidelines.append(f"- **Use `lyrics_rag` when** {lyrics_desc['use_when'].lower()}. This is the ONLY agent that can search by song meaning, themes, or lyrical content.")
     
     # Web researcher guidance
     if "web_researcher" in enabled:
@@ -136,7 +136,7 @@ def format_agent_guidelines_for_executor(state: State | None = None) -> str:
         guidelines.append(f"- Use `\"sql_analyst\"` when {sql_desc['use_when'].lower()}.")
     if "lyrics_rag" in enabled:
         lyrics_desc = descriptions['lyrics_rag']
-        guidelines.append(f"- Use `\"lyrics_rag\"` when {lyrics_desc['use_when'].lower()}.")
+        guidelines.append(f"- **Use `\"lyrics_rag\"` when** {lyrics_desc['use_when'].lower()}. This agent searches song lyrics semantically - use it for any query about song meanings, themes, emotions, or finding songs by what they're about.")
     if "web_researcher" in enabled:
         web_desc = descriptions['web_researcher']
         guidelines.append(f"- Use `\"web_researcher\"` when {web_desc['use_when'].lower()}.")
@@ -174,6 +174,13 @@ def plan_prompt(state: State) -> HumanMessage:
         You may decompose the user's query into sub-queries, each of which is a
         separate step.  Break the query into the smallest possible sub-queries
         so that each sub-query is answerable with a single data source.
+        
+        **IMPORTANT**: If the user asks about song themes, emotions, meanings, or finding songs by what they're about, you MUST use `lyrics_rag`. Examples:
+        - "Find songs about love" → use `lyrics_rag`
+        - "What songs are sad?" → use `lyrics_rag`
+        - "Songs with themes of hope" → use `lyrics_rag`
+        - "What songs mention pets?" → use `lyrics_rag`
+        
         For example, if the user's query is "What were the key
         action items in the last quarter, and what was a recent news story for 
         each of them?", you may break it into steps:
@@ -279,8 +286,8 @@ def executor_prompt(state: State) -> HumanMessage:
 
         ### Build `"query"`
         Write a clear, standalone instruction for the chosen agent. 
-        - For `sql_analyst`: Write a clear question about listening data that can be answered with SQL
-        - For `lyrics_rag`: Write a question about song themes, emotions, or lyrical content
+        - For `sql_analyst`: Write a clear question about listening data that can be answered with SQL (statistics, counts, rankings, time-based data)
+        - For `lyrics_rag`: Write a semantic query about song themes, emotions, lyrical content, or what songs are about (e.g., "songs about love", "songs with themes of hope", "sad songs")
         - For `web_researcher`: Write a standalone question about external/public information
         - For `chart_generator`: Provide the data and chart requirements
         - For `synthesizer`: Provide context to summarize

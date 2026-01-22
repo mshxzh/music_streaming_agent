@@ -237,6 +237,15 @@ web_search_agent = create_agent(
     """),
 )
 
+@instrument(
+    span_type=SpanAttributes.SpanType.RETRIEVAL,
+    attributes=lambda ret, exception, *args, **kwargs: {
+        SpanAttributes.RETRIEVAL.QUERY_TEXT: args[0].get("agent_query") if args[0].get("agent_query") else None,
+        SpanAttributes.RETRIEVAL.RETRIEVED_CONTEXTS: [
+            ret.update["messages"][-1].content
+        ] if hasattr(ret, "update") else "No tool call",
+    },
+)
 def web_research_node(state: State) -> Command[Literal["executor"]]:
     agent_query = state.get("agent_query")
     result = web_search_agent.invoke({"messages": agent_query})
