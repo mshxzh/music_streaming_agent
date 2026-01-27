@@ -67,3 +67,5 @@ htmlcov/
 
 # Trulens
 .trulens/
+
+*.sh
