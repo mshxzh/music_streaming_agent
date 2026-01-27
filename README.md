@@ -1,26 +1,88 @@
-# Streaming Music Agent
+# Music Agent
 
-**Music Agent** is a multi-agent music intelligence system built with **LangGraph**. It answers complex questions about your music listening history and song lyrics by combining **SQL analytics**, **semantic search**, **web research**, and **visualization** in a single workflow.
+A multi-agent music intelligence system built with **LangGraph** and **FastAPI**. It answers complex questions about your music listening history and song lyrics by combining SQL analytics, semantic search, web research, and visualization.
 
-It’s designed to handle both simple questions (“How much did I listen in 2024?”) and multi-step queries (“Who are my least-played artists and what are they known for?”).
+## Features
 
----
-
-## What It Does
-
-Music Agent routes each question to the right specialist agent and then combines the results into a clear final answer.
-
-You can:
-
-* Analyze your listening history
-* Search song lyrics by meaning or emotion
-* Research artists and genres online
-* Generate charts and summaries
-* Combine all of the above in one query
+- **SQL Analytics** — Query your listening history with natural language
+- **Lyrics RAG** — Semantic search over song lyrics by meaning or emotion
+- **Web Research** — Fetch artist and genre information from the web
+- **Chart Generation** — Visualize listening trends and statistics
+- **Multi-agent Orchestration** — Combines results from all agents into coherent answers
+- **TruLens Observability** — Built-in evaluation and tracing
 
 ---
 
-## Agent Overview
+## Quick Start
+
+### Prerequisites
+
+- Python 3.11+
+- [uv](https://docs.astral.sh/uv/) (recommended) or pip
+- Docker (for containerized deployment)
+- API keys: `OPENAI_API_KEY`, `TAVILY_API_KEY`
+
+### Local Development
+
+```bash
+# Clone and install
+git clone https://github.com/yourusername/music-agent.git
+cd music-agent
+uv sync
+
+# Set environment variables
+cp .env.example .env
+# Edit .env with your API keys
+
+# Run the API
+uv run uvicorn main:app --reload
+```
+
+### Docker Deployment
+
+```bash
+# Set API keys in environment or .env file
+export OPENAI_API_KEY=your-key
+export TAVILY_API_KEY=your-key
+
+# Build and run
+docker-compose build
+docker-compose up -d
+
+# Check health
+curl http://localhost:8000/health
+```
+
+---
+
+## API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | API information |
+| `/health` | GET | Health check (database + vectorstore) |
+| `/query` | POST | Execute a query |
+| `/docs` | GET | Interactive API documentation |
+
+### Query Example
+
+```bash
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "How much did I listen to music in 2024?"}'
+```
+
+Response:
+```json
+{
+  "answer": "You listened to 1,234 hours of music in 2024...",
+  "trace_id": null
+}
+```
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart TD
@@ -28,7 +90,7 @@ flowchart TD
 
     P -->|SQL task| SQL[SQL Analytics Agent]
     P -->|Lyrics search| LYR[Lyrics RAG Agent]
-    P -->|Artist / genre info| WEB[Web Research Agent]
+    P -->|Artist/genre info| WEB[Web Research Agent]
 
     SQL --> D[(Music Database)]
     LYR --> V[(Lyrics Vector Store)]
@@ -47,183 +109,122 @@ flowchart TD
     SYN --> A[Final Answer]
 ```
 
-### SQL Analytics Agent
+### Agents
 
-Analyzes your structured listening data.
-
-**Can do**
-
-* Natural-language → SQL queries
-* Listening stats, rankings, trends
-* Time-based analysis (daily / monthly / yearly)
-
-**Examples**
-
-* “How much did I listen to music in 2024?”
-* “What were my top 10 tracks this year?”
-
----
-
-### Lyrics RAG Agent
-
-Searches song lyrics semantically (by meaning, not keywords).
-
-**Can do**
-
-* Find songs by theme or emotion
-* Explain why a song matches the query
-
-**Examples**
-
-* “Songs about heartbreak”
-* “What songs are hopeful?”
-
-**Tech**
-
-* `sentence-transformers/all-MiniLM-L6-v2`
-* FAISS vector store (local, no API key)
-
----
-
-### Web Research Agent
-
-Fetches public information about artists, genres, and music history.
-
-**Examples**
-
-* “Who is this artist?”
-* “What genre is this music?”
-
----
-
-### Chart Generator
-
-Creates visualizations from structured data.
-
-**Examples**
-
-* “Chart my daily listening in May 2022”
-* “Show my top artists as a bar chart”
-
----
-
-### Chart Summarizer
-
-Explains charts in plain language and highlights trends.
-
----
-
-### Synthesizer
-
-Combines outputs from all agents into a single, coherent answer.
-
----
-
-## Observability with TruLens
-
-Music Agent includes built-in observability using **TruLens**.
-
-You can evaluate:
-
-* **Context relevance** – did we retrieve the right info?
-* **Groundedness** – is the answer supported by data?
-* **Answer relevance** – does it actually answer the question?
-
-It also supports **OpenTelemetry tracing**, so you can inspect:
-
-* Agent execution paths
-* Latency and failures
-* Multi-step reasoning behavior
-
-A full setup example is available in
-`notebooks/trulens_observability.ipynb`.
-
----
-
-## Basic Usage
-
-```python
-from langchain_core.messages import HumanMessage
-from music_agent.graph import create_music_agent_graph
-
-graph = create_music_agent_graph()
-
-query = "How much did I listen to music in 2024?"
-state = {
-    "messages": [HumanMessage(content=query)],
-    "user_query": query,
-    "enabled_agents": [
-        "sql_analyst",
-        "lyrics_rag",
-        "web_researcher",
-        "chart_generator",
-        "chart_summarizer",
-        "synthesizer",
-    ],
-}
-
-result = graph.invoke(state)
-print(result["final_answer"])
-```
-
----
-
-## Example Queries
-
-**Analytics**
-
-* “How much did I listen to music in 2024?”
-* “Average daily listening time in May 2022”
-
-**Lyrics**
-
-* “Songs about love”
-* “Sad songs”
-* “Songs about purpose”
-
-**Hybrid**
-
-* “Who are my least-played artists and who are they?”
-* “Find heartbreak songs by my top artists”
-
-**Charts**
-
-* “Chart daily listening in May 2022”
-* “Show monthly listening volume”
+| Agent | Purpose | Data Source |
+|-------|---------|-------------|
+| **SQL Analytics** | Listening stats, rankings, trends | SQLite database |
+| **Lyrics RAG** | Semantic search by theme/emotion | FAISS vector store |
+| **Web Research** | Artist/genre information | Tavily web search |
+| **Chart Generator** | Data visualizations | Matplotlib |
+| **Chart Summarizer** | Explains charts in plain language | LLM |
+| **Synthesizer** | Combines all outputs | LLM |
 
 ---
 
 ## Project Structure
 
 ```
-simple_agent/
+music-agent/
+├── main.py                    # FastAPI application
 ├── src/music_agent/
-│   ├── graph.py
-│   ├── state.py
-│   ├── prompts.py
+│   ├── graph.py               # LangGraph workflow
+│   ├── state.py               # State definitions
+│   ├── prompts.py             # Agent prompts
 │   └── tools/
-├── scripts/embed_lyrics.py
-├── notebooks/
+│       ├── database.py        # SQL database tools
+│       ├── lyrics.py          # Lyrics RAG tools
+│       └── charts.py          # Chart generation
 ├── data/
-│   ├── music.db
-│   └── vectorstores/
-└── README.md
+│   ├── music.db               # SQLite database
+│   └── vectorstores/lyrics/   # FAISS index
+├── notebooks/
+│   └── trulens_observability.ipynb
+├── scripts/
+│   └── embed_lyrics.py        # Build lyrics embeddings
+├── docker-compose.yml
+├── Dockerfile
+└── pyproject.toml
 ```
 
 ---
 
-## Database Tables
+## Configuration
 
-The system expects:
+### Environment Variables
 
-* `spotify_listening_history`
-* `tracks`
-* `albums`
-* `lyrics`
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `OPENAI_API_KEY` | Yes | OpenAI API key |
+| `TAVILY_API_KEY` | Yes | Tavily web search API key |
+| `MUSIC_DB_PATH` | No | Path to SQLite database (default: `data/music.db`) |
+| `DATABASE_URL` | No | PostgreSQL connection string (overrides SQLite) |
+| `TRULENS_OTEL_TRACING` | No | Enable TruLens tracing (`1` to enable) |
+
+### Database
+
+The system expects these tables:
+
+- `spotify_listening_history` — Play history with timestamps
+- `tracks` — Track metadata
+- `albums` — Album metadata
+- `lyrics` — Song lyrics
+
+---
+
+## Example Queries
+
+**Analytics**
+- "How much did I listen to music in 2024?"
+- "What were my top 10 tracks this year?"
+- "Average daily listening time in May 2022"
+
+**Lyrics Search**
+- "Songs about heartbreak"
+- "Find hopeful songs"
+- "Songs about finding purpose"
+
+**Hybrid Queries**
+- "Who are my least-played artists and what are they known for?"
+- "Find heartbreak songs by my top artists"
+
+**Visualizations**
+- "Chart my daily listening in May 2022"
+- "Show monthly listening trends as a bar chart"
+
+---
+
+## Observability
+
+Built-in TruLens integration for evaluating:
+
+- **Context Relevance** — Did we retrieve the right information?
+- **Groundedness** — Is the answer supported by data?
+- **Answer Relevance** — Does it actually answer the question?
+
+See `notebooks/trulens_observability.ipynb` for setup and examples.
+
+---
+
+## Development
+
+```bash
+# Install with dev dependencies
+uv sync --extra dev
+
+# Run tests
+uv run pytest
+
+# Format code
+uv run black .
+uv run ruff check --fix .
+
+# Build lyrics embeddings
+uv run python scripts/embed_lyrics.py
+```
 
 ---
 
 ## License
 
 MIT
-
