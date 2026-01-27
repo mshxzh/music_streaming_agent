@@ -14,14 +14,9 @@ _project_root = Path(__file__).parent.parent.parent.parent
 _embeddings = None
 
 def get_embeddings():
-    """Get or create HuggingFace embeddings instance (lazy initialization).
+    """Get or create HuggingFace embeddings instance
     
-    Uses all-MiniLM-L6-v2 which is:
-    - Free and open source
-    - Fast and lightweight (384 dimensions)
-    - Good quality for semantic search
-    - No API key required
-    
+    Uses all-MiniLM-L6-v2.
     Automatically uses CUDA if available, otherwise CPU.
     """
     global _embeddings
