@@ -23,7 +23,9 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
 ]
+# Production dependencies (required for FastAPI deployment)
 dependencies = [
+    "setuptools>=65.0.0,<81",  # Required by some packages (e.g., munch via TruLens). Pinned <81 to avoid pkg_resources deprecation warning
     "python-dotenv>=1.0.0",
     "langgraph>=0.2.0",
     "langchain-core>=0.3.0",
@@ -33,14 +35,8 @@ dependencies = [
     "langchain>=0.3.0",
     "pydantic>=2.0.0",
     "numpy>=1.24.0",
-    "ipython>=8.0.0",
-    "jupyter>=1.0.0",
-    "trulens-eval>=0.40.0",
-    "trulens-providers-openai>=0.1.0",
-    "trulens-apps-langgraph>=0.1.0",
     "matplotlib>=3.7.0",
     "pandas>=2.0.0",
-    "pygraphviz>=1.11",
     "langchain-community>=0.3.0",
     "langchain-text-splitters>=0.3.0",
     "langchain-huggingface>=0.1.0",
@@ -48,23 +44,40 @@ dependencies = [
     "tqdm>=4.65.0",
     "faiss-cpu>=1.7.4",
     "sqlalchemy>=2.0.0",
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "trulens-providers-openai>=0.1.0",
+    "trulens-apps-langgraph>=0.1.0",
 ]
 
 [project.optional-dependencies]
+# Development dependencies (for notebooks, observability, testing)
 dev = [
+    # Jupyter and interactive development
+    "ipython>=8.0.0",
+    "jupyter>=1.0.0",
+    # TruLens observability (development/debugging only)
+    "trulens-eval>=0.40.0",
+    # Testing and code quality
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "black>=23.0.0",
     "ruff>=0.1.0",
 ]
 
+# Optional: Graph visualization (requires system Graphviz installed)
+# Install Graphviz first:
+#   macOS: brew install graphviz
+#   Linux: apt-get install graphviz libgraphviz-dev
+#   Windows: Download from https://graphviz.org/download/
+viz = [
+    "pygraphviz>=1.11",
+]
+
 [project.urls]
 Homepage = "https://github.com/yourusername/music-agent"
 Documentation = "https://github.com/yourusername/music-agent#readme"
 Repository = "https://github.com/yourusername/music-agent"
-
-[tool.uv]
-dev-dependencies = []
 
 [project.scripts]
 music-agent = "main:main"
