@@ -21,7 +21,7 @@ def get_agent_descriptions() -> Dict[str, Dict[str, Any]]:
         "lyrics_rag": {
             "name": "Lyrics RAG Agent",
             "capability": "Semantic search over song lyrics to find tracks matching themes, emotions, or topics. Can identify songs by lyrical content.",
-            "use_when": "Questions about song themes, emotions, lyrical content, finding songs by what they're about, searching for songs with specific meanings, or semantic queries about song content (e.g., 'songs about purpose in life', 'songs about pets', 'sad songs', 'songs about love', 'find songs with themes of hope', 'songs that mention specific topics')",
+            "use_when": "Questions about song themes, song content, finding songs by what they're about, searching for songs with specific meanings, or semantic queries about song content (e.g., 'songs about pets', 'sad songs', 'find songs with themes of hope', 'songs that mention specific topics', 'have I listened to music about food?')",
             "limitations": "Only searches lyrics, not external information. Requires semantic understanding of the query.",
             "output_format": "List of matching tracks with relevant lyric excerpts and explanations of why they match.",
         },
@@ -180,6 +180,7 @@ def plan_prompt(state: State) -> HumanMessage:
         - "What songs are sad?" → use `lyrics_rag`
         - "Songs with themes of hope" → use `lyrics_rag`
         - "What songs mention pets?" → use `lyrics_rag`
+        - "Have I listened to music about hard times?" → use `lyrics_rag`
         
         For example, if the user's query is "What were the key
         action items in the last quarter, and what was a recent news story for 
