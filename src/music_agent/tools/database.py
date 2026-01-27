@@ -4,15 +4,30 @@ import os
 from pathlib import Path
 from langchain_community.utilities import SQLDatabase
 
-# Database configuration
-# Support both PostgreSQL (via DATABASE_URL) and SQLite (via MUSIC_DB_PATH or default)
-DATABASE_URL = os.getenv("DATABASE_URL")
+# Only include music-related tables, exclude health data tables
+MUSIC_TABLES = ["spotify_listening_history", "tracks", "albums", "lyrics"]
 
-if DATABASE_URL:
-    # PostgreSQL connection string provided
-    DB_URI = DATABASE_URL
-    DB_PATH = None  # Not used for PostgreSQL
-else:
+# Cache for database URI (lazy initialization)
+_DB_URI = None
+
+
+def _get_database_uri() -> str:
+    """Resolve database URI lazily when first needed.
+    
+    This ensures environment variables are loaded before path resolution.
+    """
+    global _DB_URI
+    if _DB_URI is not None:
+        return _DB_URI
+    
+    # Support both PostgreSQL (via DATABASE_URL) and SQLite (via MUSIC_DB_PATH or default)
+    DATABASE_URL = os.getenv("DATABASE_URL")
+    
+    if DATABASE_URL:
+        # PostgreSQL connection string provided
+        _DB_URI = DATABASE_URL
+        return _DB_URI
+    
     # SQLite: resolve paths relative to project root (parent of src/)
     _project_root = Path(__file__).parent.parent.parent.parent
     
@@ -33,10 +48,8 @@ else:
     
     # SQLite URI with read-only mode for better concurrency
     # Read-only mode allows multiple concurrent connections without locking
-    DB_URI = f"sqlite:///{DB_PATH}?mode=ro"
-
-# Only include music-related tables, exclude health data tables
-MUSIC_TABLES = ["spotify_listening_history", "tracks", "albums", "lyrics"]
+    _DB_URI = f"sqlite:///{DB_PATH}?mode=ro"
+    return _DB_URI
 
 
 def get_sql_database() -> SQLDatabase:
@@ -44,17 +57,18 @@ def get_sql_database() -> SQLDatabase:
     
     Supports both PostgreSQL (via DATABASE_URL) and SQLite (via MUSIC_DB_PATH).
     """
+    db_uri = _get_database_uri()
     try:
         # Try with include_tables parameter (if supported)
         return SQLDatabase.from_uri(
-            DB_URI,
+            db_uri,
             include_tables=MUSIC_TABLES,
             sample_rows_in_table_info=3
         )
     except TypeError:
         # Fallback if include_tables not supported
         return SQLDatabase.from_uri(
-            DB_URI,
+            db_uri,
             sample_rows_in_table_info=3
         )
 

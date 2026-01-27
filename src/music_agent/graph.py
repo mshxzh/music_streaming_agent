@@ -10,6 +10,11 @@ import os
 import json
 from pathlib import Path
 from dotenv import load_dotenv
+
+# Load environment variables FIRST, before any other imports that depend on them
+load_dotenv()
+os.environ["TRULENS_OTEL_TRACING"] = "1"
+
 from typing import Literal
 from langchain_openai import ChatOpenAI
 from langchain_tavily import TavilySearch
@@ -31,9 +36,6 @@ from .tools.charts import python_repl_tool
 warnings.filterwarnings("ignore", message=r"Valid config keys have changed in V2", category=UserWarning)
 warnings.filterwarnings("ignore", message=r"WARNING! response_format is not default parameter", category=UserWarning)
 warnings.filterwarnings("ignore", message=r"pkg_resources is deprecated as an API.*", category=UserWarning, module=r"^munch$")
-
-os.environ["TRULENS_OTEL_TRACING"] = "1"
-load_dotenv()
 
 # Initialize database and LLMs
 db = get_sql_database()
